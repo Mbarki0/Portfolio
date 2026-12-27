@@ -76,6 +76,7 @@ const experiences = [
   { date: '2024 — 2026', org: 'Université Toulouse III', title: 'Master Informatique · IAFA' },
   { date: '2022 — 2024', org: 'UPPA · Pau', title: 'Licence Informatique' },
   { date: '04 — 06 / 2022', org: 'CHU Mohammed VI · Oujda', title: 'Stage Développeur Full-Stack' },
+  { date: '2020 — 2022', org: 'EST Oujda · Maroc', title: 'DUT Informatique · Développement des applications informatiques' },
 ]
 
 function Reveal({ children, className = '', delay = 0 }) {
