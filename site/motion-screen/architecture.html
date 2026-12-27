@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Architecture logicielle</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; width: 768px; height: 420px; overflow: hidden; background: #070e20 }
+  svg { display: block; font-family: "Segoe UI", Arial, sans-serif }
+  .label { font-size: 30px; font-weight: 650; fill: #eef4ff; text-anchor: middle }
+  .icon { fill: none; stroke: #b7c8e7; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+</style>
+<svg width="768" height="420" viewBox="0 0 768 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title">
+  <title id="title">Architecture logicielle. Une requête traverse l’API, le traitement et les données, puis la réponse revient.</title>
+  <defs>
+    <radialGradient id="base" cx="45%" cy="10%" r="100%"><stop stop-color="#172746"/><stop offset="1" stop-color="#070e20"/></radialGradient>
+    <linearGradient id="surface" x2="0%" y2="100%"><stop stop-color="#162744"/><stop offset="1" stop-color="#101b33"/></linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#90aad9" stroke-opacity=".09"/></pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <path fill="url(#base)" d="M0 0H768V420H0Z"/>
+  <path fill="url(#grid)" d="M0 0H768V420H0Z"/>
+  <path fill="none" stroke="#365275" stroke-width="2" d="M18 18H750V402H18Z"/>
+  <path d="M40 104H728" stroke="#3b557b"/>
+  <path d="M40 52V77" stroke="#69dded" stroke-width="4"/>
+  <text x="57" y="76" fill="#edf5ff" font-size="34" font-weight="650">Architecture logicielle</text>
+
+  <path id="request" d="M136 217H632" fill="none" stroke="#477087" stroke-width="2"/>
+  <path id="response" d="M632 292V330Q632 346 616 346H152Q136 346 136 330V292" fill="none" stroke="#645689" stroke-width="2"/>
+  <path d="M254 210L261 217L254 224M503 210L510 217L503 224" fill="none" stroke="#68a0b0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M371 340L365 346L371 352" fill="none" stroke="#a88bd5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g id="signals"></g>
+  <g class="module" transform="translate(40 142)">
+    <rect width="192" height="150" rx="13" fill="url(#surface)" stroke="#476088" stroke-width="2"/>
+    <rect class="active" x="1" y="1" width="190" height="148" rx="12" fill="none" stroke-width="3" opacity="0"/>
+    <g class="icon" transform="translate(66 27)">
+      <rect x="3" y="3" width="54" height="41" rx="6"/><path d="M3 13H57M24 22L17 29L24 36M36 22L43 29L36 36"/>
+    </g>
+    <text class="label" x="96" y="110">API</text>
+  </g>
+
+  <g class="module" transform="translate(288 142)">
+    <rect width="192" height="150" rx="13" fill="url(#surface)" stroke="#476088" stroke-width="2"/>
+    <rect class="active" x="1" y="1" width="190" height="148" rx="12" fill="none" stroke-width="3" opacity="0"/>
+    <g class="icon" transform="translate(67 26)">
+      <rect x="11" y="8" width="36" height="36" rx="5"/><rect x="22" y="19" width="14" height="14" rx="2"/>
+      <path d="M19 2V8M29 2V8M39 2V8M19 44V50M29 44V50M39 44V50M5 16H11M5 26H11M5 36H11M47 16H53M47 26H53M47 36H53"/>
+    </g>
+    <text class="label" x="96" y="110">Traitement</text>
+  </g>
+
+  <g class="module" transform="translate(536 142)">
+    <rect width="192" height="150" rx="13" fill="url(#surface)" stroke="#476088" stroke-width="2"/>
+    <rect class="active" x="1" y="1" width="190" height="148" rx="12" fill="none" stroke-width="3" opacity="0"/>
+    <g class="icon" transform="translate(66 27)">
+      <ellipse cx="30" cy="10" rx="23" ry="8"/><path d="M7 10V37C7 48 53 48 53 37V10M7 23C7 34 53 34 53 23"/>
+    </g>
+    <text class="label" x="96" y="110">Données</text>
+  </g>
+</svg>
+<script>
+  const request = document.querySelector('#request');
+  const response = document.querySelector('#response');
+  const modules = [...document.querySelectorAll('.module')];
+  const cyan = '#69e4f2';
+  const violet = '#c2a0ff';
+  const clamp = (value) => Math.max(0, Math.min(1, value));
+
+  function drawSignal(path, offset, color, strength) {
+    const position = path.getTotalLength() * offset;
+    return Array.from({ length: 14 }, (_, index) => {
+      const progress = 1 - index / 14;
+      const point = path.getPointAtLength(Math.max(0, position - index * 6));
+      const opacity = strength * progress * progress;
+      return `<circle cx="${point.x}" cy="${point.y}" r="${4 * progress + 1}" fill="${color}" opacity="${opacity}"/>`;
+    }).join('');
+  }
+
+  function pulse(time, center, duration) {
+    const progress = clamp(1 - Math.abs(time - center) / duration);
+    return progress * progress;
+  }
+
+  window.renderFrame = (time) => {
+    const travel = (start, end) => clamp((time - start) / (end - start));
+    const outbound = travel(.65, 3.75);
+    const inbound = travel(4.05, 6.75);
+    const signalStrength = value => Math.min(clamp(value * 8), clamp((1 - value) * 8));
+    const flow = drawSignal(request, outbound, cyan, signalStrength(outbound))
+      + drawSignal(response, inbound, violet, signalStrength(inbound));
+    document.querySelector('#signals').innerHTML = `<g filter="url(#glow)">${flow}</g>${flow}`;
+
+    for (const [index, module] of modules.entries()) {
+      const send = pulse(time, [.85, 2.2, 3.55][index], .88);
+      const receive = pulse(time, [6.65, 5.4, 4.25][index], .9);
+      const color = receive > send ? violet : cyan;
+      const intensity = Math.max(send, receive);
+      const outline = module.querySelector('.active');
+      outline.setAttribute('stroke', color);
+      outline.setAttribute('opacity', intensity * .9);
+      module.querySelector('.icon').style.stroke = intensity > .23 ? color : '#b7c8e7';
+    }
+  };
+
+  window.renderFrame(0);
+</script>

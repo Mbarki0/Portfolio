@@ -1,5 +1,5 @@
-import { Suspense, useRef } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Float, Line, MeshTransmissionMaterial, RoundedBox, Sparkles, Stars, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { asset } from '../assets'
@@ -27,11 +27,77 @@ function NetworkNode({ position, color = '#22d3ee' }) {
   )
 }
 
+function ArchitectureScreen() {
+  const poster = useTexture(asset('architecture-screen.png'))
+  const canvas = useThree(state => state.gl.domElement)
+  const [videoTexture, setVideoTexture] = useState(null)
+  poster.colorSpace = THREE.SRGBColorSpace
+
+  useEffect(() => {
+    const video = document.createElement('video')
+    video.muted = true
+    video.defaultMuted = true
+    video.playsInline = true
+    video.loop = true
+    video.preload = 'none'
+    video.src = asset('architecture-screen.mp4')
+
+    let texture
+    let visible = false
+
+    function syncPlayback() {
+      if (visible && !document.hidden) {
+        // The poster stays visible if the browser blocks autoplay.
+        video.play().catch(() => {})
+      } else {
+        video.pause()
+      }
+    }
+
+    function showVideo() {
+      if (texture) return
+      texture = new THREE.VideoTexture(video)
+      texture.colorSpace = THREE.SRGBColorSpace
+      setVideoTexture(texture)
+    }
+
+    function showPoster() {
+      setVideoTexture(null)
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      syncPlayback()
+    })
+
+    video.addEventListener('playing', showVideo)
+    video.addEventListener('error', showPoster)
+    document.addEventListener('visibilitychange', syncPlayback)
+    observer.observe(canvas)
+
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', syncPlayback)
+      video.removeEventListener('playing', showVideo)
+      video.removeEventListener('error', showPoster)
+      video.pause()
+      video.removeAttribute('src')
+      video.load()
+      texture?.dispose()
+    }
+  }, [canvas])
+
+  return (
+    <mesh position={[0, 0, 0.13]}>
+      <planeGeometry args={[4.28, 2.34]} />
+      <meshBasicMaterial map={videoTexture ?? poster} toneMapped={false} />
+    </mesh>
+  )
+}
+
 function Workstation() {
   const group = useRef()
   const core = useRef()
-  const logo = useTexture(asset('logo.png'))
-  logo.colorSpace = THREE.SRGBColorSpace
 
   useFrame((state, delta) => {
     if (!group.current || !core.current) return
@@ -48,14 +114,7 @@ function Workstation() {
           <RoundedBox args={[4.7, 2.75, 0.22]} radius={0.16} smoothness={4}>
             <meshStandardMaterial color="#0b1026" metalness={0.8} roughness={0.2} />
           </RoundedBox>
-          <mesh position={[0, 0, 0.13]}>
-            <planeGeometry args={[4.28, 2.34]} />
-            <meshBasicMaterial color="#ffffff" toneMapped={false} />
-          </mesh>
-          <mesh position={[0, 0, 0.145]}>
-            <planeGeometry args={[3.55, 1.65]} />
-            <meshBasicMaterial map={logo} transparent alphaTest={0.01} toneMapped={false} />
-          </mesh>
+          <ArchitectureScreen />
           <mesh position={[0, -1.75, -0.1]}>
             <boxGeometry args={[0.18, 0.9, 0.18]} />
             <meshStandardMaterial color="#11182f" metalness={0.8} />
